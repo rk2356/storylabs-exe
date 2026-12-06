@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#09080d">
+  <title>Storylabs Desktop Studio</title>
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <link rel="stylesheet" href="./studio.css">
+</head>
+<body>
+  <aside id="sidebar">
+    <div class="brand-row">
+      <div class="brand">
+        <img class="brand-logo" src="./logo.png" alt="Storylabs logo" width="40" height="40">
+        <div class="brand-text">
+          <strong>Story<span>labs</span></strong>
+          <span class="brand-sub">Desktop v1.0</span>
+        </div>
+      </div>
+      <button id="sidebarToggle" class="icon-btn" title="Collapse sidebar" aria-label="Toggle sidebar" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="9" y1="3" x2="9" y2="21"/><polyline points="15 15 12 12 15 9"/></svg>
+      </button>
+    </div>
+
+    <nav>
+      <label>Create</label>
+      <button class="nav selected" data-view="studio" type="button">
+        <span class="nav-ico">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 8h20"/><path d="M8 4v4"/><path d="M16 4v4"/></svg>
+        </span>
+        <span class="nav-label">Video Generator</span>
+      </button>
+
+      <label>Workspace</label>
+      <button class="nav" id="botNav" type="button">
+        <span class="nav-ico bot-ico">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="3"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><circle cx="8.5" cy="16" r="1"/><circle cx="15.5" cy="16" r="1"/></svg>
+          <span class="bot-dot" aria-hidden="true"></span>
+        </span>
+        <span class="nav-label">Story Bot</span>
+      </button>
+
+      <button class="nav" data-view="queue" type="button">
+        <span class="nav-ico">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </span>
+        <span class="nav-label">Live Queue</span>
+        <em id="qc">0</em>
+      </button>
+
+      <button class="nav" data-view="history" type="button">
+        <span class="nav-ico">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+        </span>
+        <span class="nav-label">History</span>
+        <em id="hc">0</em>
+      </button>
+
+      <label>Local Storage</label>
+      <button class="nav" id="openOutNav" type="button">
+        <span class="nav-ico">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        </span>
+        <span class="nav-label">Output Folder</span>
+      </button>
+    </nav>
+
+    <section class="account">
+      <div class="account-head">
+        <strong><span class="dot"></span> <span id="activeAccountLabel">Flow Account 1</span></strong>
+        <span class="badge-free">DESKTOP</span>
+      </div>
+      <p id="state">Click Flow Accounts to open Chrome and sign in once.</p>
+      <button class="accent" id="pair" type="button">Flow Accounts</button>
+    </section>
+  </aside>
+
+  <main>
+    <header>
+      <div class="header-left">
+        <span class="icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 8h20"/><path d="M8 4v4"/><path d="M16 4v4"/></svg>
+        </span>
+        <strong>Video Generator</strong>
+        <small id="modeBadge">Text to Video</small>
+      </div>
+      <div class="header-right">
+        <button id="pickFolderBtn" class="folder-pill" type="button" title="Change output folder">📁 Change Folder</button>
+        <button id="connectTop" class="header-cta" type="button">
+          <span class="cta-dot" aria-hidden="true"></span>
+          <span id="connectTopLabel">Connect Google Flow</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="work">
+      <section class="editor">
+        <div class="caption">
+          <span>Video Mode</span>
+          <span id="modeSubLabel" class="caption-accent">TEXT TO VIDEO</span>
+        </div>
+        <div class="switch" role="tablist" aria-label="Video mode">
+          <button id="single" class="active" role="tab" aria-selected="true" type="button">
+            <span class="tab-ico">T</span> Text to Video
+          </button>
+          <button id="reference" role="tab" aria-selected="false" type="button">
+            <span class="tab-ico">◫</span> Reference
+          </button>
+          <button id="batch" role="tab" aria-selected="false" type="button">
+            <span class="tab-ico">▤</span> Batch (10+)
+          </button>
+        </div>
+
+        <div id="refPanel" class="ref-panel" hidden>
+          <div class="ref-drop" id="refDrop">
+            <input type="file" id="refInput" accept="image/*" hidden>
+            <div id="refEmpty" class="ref-empty">
+              <span class="ref-ico">🖼</span>
+              <div>
+                <strong>Attach reference image</strong>
+                <p>Select a character or start-frame image to pair with this scene.</p>
+              </div>
+              <button type="button" id="refPick">Choose image</button>
+            </div>
+            <div id="refPreview" class="ref-preview" hidden>
+              <img id="refImg" alt="Selected reference">
+              <div class="ref-meta">
+                <strong id="refName">reference.png</strong>
+                <p>Attached to scene metadata.</p>
+              </div>
+              <button type="button" id="refClear">Remove</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="caption">
+          <span>Model</span>
+        </div>
+        <div class="model" id="modelCard">
+          <div class="model-top">
+            <span class="modeltag">✦ Google Flow</span>
+            <button id="modelChange" class="change" type="button">✦ Change ⌄</button>
+          </div>
+          <div class="aurora" aria-hidden="true"></div>
+          <div class="model-bottom">
+            <div class="modelname" id="modelName">Flow <span>Video</span></div>
+            <div class="modeldesc" id="modelDesc">Uses the active model and settings in your connected Flow project</div>
+          </div>
+        </div>
+
+        <label class="caption" for="prompt">
+          <span>Visual Prompt</span>
+          <span id="count">0 characters</span>
+        </label>
+        <textarea id="prompt" maxlength="16000" placeholder="Describe the scene, lighting, camera movement and action…"></textarea>
+
+        <div class="tools">
+          <button id="load" type="button">Import .txt</button>
+          <input id="txt" type="file" accept=".txt" hidden>
+          <button id="example" type="button">Use example</button>
+          <button id="askBot" class="ask-inline" type="button">✦ Story Bot</button>
+        </div>
+
+        <div class="settings-grid">
+          <div class="field">
+            <label for="outputs">Outputs</label>
+            <select id="outputs">
+              <option value="1">1 video</option>
+              <option value="2">2 videos</option>
+              <option value="3">3 videos</option>
+              <option value="4">4 videos</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="resolution">Resolution</label>
+            <select id="resolution">
+              <option value="720p">720p</option>
+              <option value="1080p" selected>1080p</option>
+              <option value="4K">4K Upscale</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ratio">Ratio</label>
+            <select id="ratio">
+              <option value="16:9">16:9 Landscape</option>
+              <option value="9:16">9:16 Portrait</option>
+              <option value="1:1">1:1 Square</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="callout">
+          <span class="callout-ico" aria-hidden="true">ⓘ</span>
+          <p id="outputPathInfo"><strong>Auto-save folder:</strong> Documents/Storylabs/Outputs — clips save directly to your PC and play here.</p>
+        </div>
+
+        <button id="run" class="generate" type="button">✧ &nbsp; Generate Video</button>
+        <button id="stop" class="stop-btn" type="button" hidden>Pause after this scene</button>
+        <p role="status" id="msg"></p>
+      </section>
+
+      <section class="monitor">
+        <div class="toolbar">
+          <button id="previewTab" class="active" type="button">Preview</button>
+          <button id="historyTab" type="button">History (0)</button>
+          <button id="queueTab" type="button">Queue (0)</button>
+          <button class="import" id="import" type="button">+ Import clips</button>
+        </div>
+        <div id="screen">
+          <div class="empty">
+            <div class="playmark">▷</div>
+            <h2>Video Preview</h2>
+            <p>Connect your Google Flow account in Chrome once, paste 1 or 10 prompts, and click Generate.<br>Every clip saves directly to your PC and plays right here.</p>
+          </div>
+        </div>
+        <div id="items"></div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="models">
+    <div class="dialoghead">
+      <div>
+        <small>Google Flow</small>
+        <h2>Choose a model</h2>
+      </div>
+      <button aria-label="Close model picker" data-dismiss="models" type="button">×</button>
+    </div>
+    <input type="search" id="modelSearch" placeholder="Search Flow models (e.g. Omni Flash, Veo…)" aria-label="Search Flow models">
+    <div id="modelList"></div>
+    <p id="modelStatus" role="status"></p>
+    <div class="tools">
+      <button id="refreshModels" class="accent" type="button">Refresh from Flow</button>
+    </div>
+  </dialog>
+
+  <dialog id="bot">
+    <div class="dialoghead">
+      <div>
+        <small>Storylabs AI</small>
+        <h2>Story Bot</h2>
+      </div>
+      <button aria-label="Close Story Bot" data-dismiss="bot" type="button">×</button>
+    </div>
+    <p id="engine"></p>
+    <div id="chat" role="log" aria-live="polite"></div>
+    <div class="tools chips">
+      <button data-task="Cinematic prompt" type="button">Cinematic prompt</button>
+      <button data-task="Three-shot story" type="button">Three-shot story</button>
+      <button data-task="Opening hook" type="button">Opening hook</button>
+    </div>
+    <label class="caption" for="idea">Scene idea</label>
+    <textarea id="idea" placeholder="A tiny mouse rescues its rival during a race…"></textarea>
+    <div class="tools">
+      <button id="sendBot" class="accent" type="button">Create draft</button>
+      <button id="useBot" type="button" disabled>Use in generator</button>
+    </div>
+  </dialog>
+
+  <dialog id="setup">
+    <div class="dialoghead">
+      <div>
+        <small>G-Labs Style Chrome Profiles</small>
+        <h2>Google Flow Accounts</h2>
+      </div>
+      <button aria-label="Close accounts" data-dismiss="setup" type="button">×</button>
+    </div>
+    <p>Each account uses its own persistent Chrome profile on your PC — sign in once on Google’s real page (no extension needed).</p>
+
+    <div id="accountList" class="account-list"></div>
+
+    <div class="add-account-row">
+      <input type="text" id="newAccountName" placeholder="New profile name (e.g. Flow Account 2)">
+      <button id="addAccountBtn" type="button">+ Add Account</button>
+    </div>
+
+    <div class="tools" style="margin-top:14px">
+      <button id="openChromeBtn" class="accent" type="button">Open Chrome & Login</button>
+      <button id="check" type="button">Check Connection</button>
+      <button id="close" type="button">Close</button>
+    </div>
+    <p id="pairmsg" role="status"></p>
+  </dialog>
+
+  <div id="cursorGlow" aria-hidden="true"></div>
+  <script type="module" src="./studio.js"></script>
+</body>
+</html>
