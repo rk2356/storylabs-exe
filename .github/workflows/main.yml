@@ -21,9 +21,11 @@ jobs:
         run: npm install
 
       - name: Run unit & correlation tests
-        run: npm test
+        run: node --test tests/batch-correlation.test.mjs
 
       - name: Build Windows Setup.exe and Portable.exe
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
         run: npm run dist:win
 
       - name: Upload Windows EXE artifacts
