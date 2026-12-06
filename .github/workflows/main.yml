@@ -1,0 +1,35 @@
+name: Build Storylabs Windows EXE
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run unit & correlation tests
+        run: npm test
+
+      - name: Build Windows Setup.exe and Portable.exe
+        run: npm run dist:win
+
+      - name: Upload Windows EXE artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Storylabs-Windows-v1.0
+          path: |
+            release/Storylabs Setup *.exe
+            release/Storylabs-*-Portable.exe
