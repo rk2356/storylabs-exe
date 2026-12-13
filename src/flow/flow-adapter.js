@@ -1,5 +1,5 @@
 const FLOW_RUNTIME_SCRIPT = `(() => {
-  if (globalThis.__storylabsFlow && globalThis.__storylabsFlow.v === 3) return { ready: true };
+  if (globalThis.__storylabsFlow && globalThis.__storylabsFlow.v === 4) return { ready: true };
 
   const jobs = new Map();
   const clips = new Map();
@@ -122,7 +122,6 @@ const FLOW_RUNTIME_SCRIPT = `(() => {
     const card = findCardForVideo(vidEl);
     const beforeUrls = new Set(videos().map(videoSrc).filter(Boolean));
 
-    // Hover card so Flow reveals action buttons (Download / Upscale / More)
     card.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
     card.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     await sleep(300);
@@ -134,7 +133,6 @@ const FLOW_RUNTIME_SCRIPT = `(() => {
 
     let btn = findUpscaleBtn(card);
     if (!btn) {
-      // Try opening Download or More menu on the card
       const menuBtn = [...card.querySelectorAll('button,[role="button"]')].find(
         b => visible(b) && enabled(b) && /(download|more_vert|more options|upscale|menu)/i.test(labelOf(b))
       );
@@ -148,7 +146,6 @@ const FLOW_RUNTIME_SCRIPT = `(() => {
     if (!btn) return { upscaled: false, url: clipUrl };
 
     btn.click();
-    // Wait up to 90s for Flow to produce an upscaled video URL on the page
     const deadline = Date.now() + 90 * 1000;
     while (Date.now() < deadline) {
       await sleep(2500);
@@ -167,7 +164,7 @@ const FLOW_RUNTIME_SCRIPT = `(() => {
   }
 
   globalThis.__storylabsFlow = {
-    v: 3,
+    v: 4,
 
     status() {
       if (detectSignedOut()) {
@@ -292,6 +289,15 @@ const FLOW_RUNTIME_SCRIPT = `(() => {
       return { upscaled: Boolean(res.upscaled) };
     },
 
+    clipInfo({ attemptId, token }) {
+      const j = jobs.get(attemptId);
+      const c = clips.get(token);
+      if (!j || !c || ![...j.seen.values()].includes(token)) {
+        return { error: 'Clip is no longer available in Flow tab.', code: 'storage_failure' };
+      }
+      return { url: c.url, upscaled: Boolean(c.upscaled) };
+    },
+
     async chunk({ attemptId, token, offset }) {
       const j = jobs.get(attemptId);
       const c = clips.get(token);
@@ -299,7 +305,7 @@ const FLOW_RUNTIME_SCRIPT = `(() => {
         return { error: 'Clip is no longer available in Flow tab.', code: 'storage_failure' };
       }
       if (!c.blob) {
-        const r = await fetch(c.url, { credentials: 'include' });
+        const r = await fetch(c.url);
         if (!r.ok) return { error: 'Could not download Flow video blob (HTTP ' + r.status + ').', code: 'storage_failure' };
         const b = await r.blob();
         if (!b.size || /text\\/|json|mpegurl/i.test(b.type)) {
@@ -328,6 +334,32 @@ const FLOW_RUNTIME_SCRIPT = `(() => {
   };
   return { ready: true };
 })()`;
+
+const WebSocket = require('ws');
+
+async function getCdpCookies(wsUrl, url) {
+  return await new Promise(resolve => {
+    const ws = new WebSocket(wsUrl);
+    const done = val => { try { ws.close(); } catch {} resolve(val); };
+    const timer = setTimeout(() => done(''), 5000);
+    ws.on('open', () => {
+      ws.send(JSON.stringify({ id: 9, method: 'Network.getCookies', params: { urls: [url] } }));
+    });
+    ws.on('message', raw => {
+      try {
+        const msg = JSON.parse(String(raw));
+        if (msg.id !== 9) return;
+        clearTimeout(timer);
+        const list = msg.result?.cookies || [];
+        done(list.map(c => `${c.name}=${c.value}`).join('; '));
+      } catch {
+        clearTimeout(timer);
+        done('');
+      }
+    });
+    ws.on('error', () => { clearTimeout(timer); done(''); });
+  });
+}
 
 class FlowAdapter {
   constructor(chromeBridge, { allowHeadless = () => true } = {}) {
@@ -414,6 +446,37 @@ class FlowAdapter {
       upscaled = Boolean(upRes?.upscaled);
     }
 
+    const info = await this.chrome.evaluate(
+      target.webSocketDebuggerUrl,
+      `globalThis.__storylabsFlow.clipInfo(${JSON.stringify({ attemptId, token })})`
+    );
+    if (info?.error) throw Object.assign(new Error(info.error), { code: info.code || 'storage_failure' });
+    if (info?.upscaled) upscaled = true;
+
+    // Download HTTPS video URL directly from Node.js (zero Chrome CORS block!)
+    if (info?.url && /^https?:/i.test(info.url)) {
+      let resp = await fetch(info.url);
+      if (!resp.ok && (resp.status === 401 || resp.status === 403)) {
+        const cookieHeader = await getCdpCookies(target.webSocketDebuggerUrl, info.url);
+        if (cookieHeader) {
+          resp = await fetch(info.url, { headers: { Cookie: cookieHeader } });
+        }
+      }
+      if (!resp.ok) {
+        throw Object.assign(new Error(`Direct clip download failed (HTTP ${resp.status}).`), { code: 'storage_failure' });
+      }
+      const mimeType = resp.headers.get('content-type') || 'video/mp4';
+      if (/text\/|json|mpegurl/i.test(mimeType)) {
+        throw Object.assign(new Error('Flow returned a streaming link instead of MP4.'), { code: 'storage_failure' });
+      }
+      const buffer = Buffer.from(await resp.arrayBuffer());
+      if (!buffer.length) {
+        throw Object.assign(new Error('Downloaded empty clip from Flow.'), { code: 'storage_failure' });
+      }
+      return { buffer, mimeType, upscaled };
+    }
+
+    // Fallback for blob: URLs via in-page chunk transfer
     const chunks = [];
     let offset = 0;
     let total = 0;
